@@ -61,6 +61,16 @@ python3 tools/plot_result.py docker/data/output/<出力名>     # ホストで�
 `<出力名>/fig/` に軌跡（`trajectory.png`）、高さと補正（`correction.png`）、ループを見つけた場所の地図の重なり（`map_overlap.png`）を描く。
 出力の bag だけを読む。
 
+走行中の lidarslam（localization_tools の `replay_outputs.py` を `LAUNCH_ARGS='matcher:=lidarslam use_ekf:=false'` で流した出力）と比べるときは：
+
+```bash
+python3 tools/compare_online.py docker/data/output/<出力名> <再生の出力 bag（bags/real/tune/<試行名>）>
+```
+
+走行中の `/slam_pose` とループ閉じ込みなしの姿勢を点群の stamp で突き合わせ、差を表示して `fig/compare_online.png` を描く。
+オフラインの初期姿勢は走行中の環境（localization_bringup の `param/<env>/lidarslam.yaml`）と同じにしておく
+（NDT と間引きの格子は絶対座標に固定なので、初期姿勢を平行移動しただけでも結果が変わる。`dev_log.md` の 2）。
+
 ## 設定（`config/offline_slam.yaml`）
 
 値は localization_bringup の `param/<env>/lidarslam.yaml` と、graph_based_slam のコードに直接書かれている値に合わせてある。
@@ -100,5 +110,5 @@ python3 tools/plot_result.py docker/data/output/<出力名>     # ホストで�
 | `config/offline_slam.yaml` | 設定 |
 | `docker/` | `Dockerfile`（`ros:humble-ros-base`、ndt_omp_ros2 は lidarslam_ros2 のサブモジュールと同じコミット `41bdfba`）・`docker-compose.yml`・`entrypoint.sh`・`data/output/`（出力、git の外） |
 | `src/offline_slam/` | C++ のパッケージ（ament_cmake）。`main.cpp`（全体の流れ）・`config.cpp`・`bag_io.cpp`・`scan_matcher.cpp`・`loop_closure.cpp`・`pose_correction.cpp`・`ndt.cpp`、`test/`（gtest） |
-| `tools/plot_result.py` | 確かめの図（ホストで実行） |
+| `tools/plot_result.py`・`tools/compare_online.py` | 確かめの図・走行中との比較（ホストで実行） |
 | `dev_log.md`・`dev_log_images/` | 開発ログ |

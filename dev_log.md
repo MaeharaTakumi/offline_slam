@@ -59,12 +59,35 @@
   - Gazebo の録画 `gazebo_calib_test`（初期姿勢は `param/gazebo/lidarslam.yaml` と同じ）：点群 2515 個、進んだ距離 35.4 m、部分地図 17、6.9 s。
     実機 blue の録画 `blue_calibration_20261016_141128`（初期姿勢 z 1.2 m、試験用に `distance_loop_closure: 10`）：点群 1394 個、16.9 m、部分地図 4、5.8 s。
     どちらも行って戻る道が無いのでループの候補は無い。sim time の録画（受け取った時刻と stamp の時刻の基準が違う）も stamp の順に読めた。
-- まだやっていないこと：走行中の lidarslam との比較（計画 8.4。localization_tools の `replay_outputs.py` を `LAUNCH_ARGS='matcher:=lidarslam use_ekf:=false'` で
-  流し、`/slam_pose` と比べる）。ホストの `net.core.rmem_max` が 208 kB のままで、この録画の点群（321 kB）が再生で約半分落ちるため、
-  ユーザーが受信バッファを上げてから行う。
+- 走行中の lidarslam との比較（計画 8.4）は 2 で行った。
 
 ![ループ閉じ込みなし・ありの軌跡（実機 red、274 m）](dev_log_images/1_red_trajectory.png)
 
 ![高さ z と、ループ閉じ込みによる補正（水平・上下）。横軸はループ閉じ込みなしの姿勢で進んだ距離](dev_log_images/1_red_correction.png)
 
 ![ループを見つけた 2 か所の地図。青は 1 回目に通ったとき、橙は戻ってきたとき（最初に採用したループの点群から後）。左がなし、右があり](dev_log_images/1_red_map_overlap.png)
+
+## 2（2026-12-01）走行中の lidarslam と比べる（計画 8.4）
+
+- 目的：オフラインの位置合わせ（ループ閉じ込みなしの姿勢）が、走行中の scan_matcher とどのくらい違うかを記録する（1 の計画 6 章の違いがあるので一致はしない）。
+- やったこと：
+  - ユーザーがホストの `net.core.rmem_max`・`rmem_default` を 8 MB に上げた（再起動で戻る）。
+  - 録画 `rosbag2_2026_12_01-14_50_53` を localization の `docker/data/bags/real/` にハードリンクで置き（フォルダはコンテナの中で作って uid 1000 の持ち物にした。
+    同じディスクなので容量は増えない）、コンテナ `test` で `LAUNCH_ARGS='matcher:=lidarslam use_ekf:=false' replay_outputs.py <録画> offline_cmp red <地図>` を流した
+    （環境 red の `lidarslam.yaml`。初期姿勢 z 1.2 m、NDT のスレッド 4。graph_based_slam が書く `map.pcd`・`pose_graph.g2o` がツールのフォルダに残らないよう `/tmp` で実行）。
+    出力は `bags/real/tune/offline_cmp`。
+  - オフラインは同じ初期姿勢（z 1.2 m。ほかは `config/offline_slam.yaml` のまま）で流した（出力 `red_full`）。
+  - `tools/compare_online.py`：走行中の `/slam_pose` とオフラインの `/current_pose` を点群の stamp で突き合わせて比べ、図を描く。
+- 結果：
+  - 走行中は点群 5814 個をすべて解いた（受信バッファを上げたので落ちない）。走行中のループ閉じ込みは 19 回（オフラインは 34 個）。
+  - 走行中 − オフライン：水平 平均 0.23 m・最大 0.46 m（終点 0.25 m）、yaw 平均 0.55°・最大 2.4°（最初の 20 s で −0.6° ずれ、その後ほぼ一定）。
+    上下は 200 s まで ±0.5 m 以内だが、そこから走行中だけが下がり、最大 3.07 m・終点 2.61 m。
+  - 高さ（出発は z = 1.2 m、同じ床に戻る）：終点で走行中 −2.01 m、オフラインのループ閉じ込みなし 0.60 m・あり 1.10 m。
+  - この録画では、上下はわずかな違いで大きく変わる：オフラインどうしでも、初期姿勢の z を 0 → 1.2 m にしただけ（平行移動）で、
+    1 個目の点群から結果が変わり、水平 平均 0.11 m・最大 0.30 m、上下 最大 1.23 m、yaw 平均 0.26°・最大 1.6° 違った
+    （NDT の格子と間引きの格子は絶対座標に固定なので、平行移動しても同じにならない）。ループ閉じ込みの補正の最大も 1.69 m → 0.68 m に変わった。
+    走行中との差は、この初期姿勢だけの違いと同じ桁（水平は約 2 倍）。
+  - 隣り合う点群の yaw の変化が 1° を超えた回数は走行中 852・オフライン 848 で、揺れ方は同じ程度。
+  - 初期姿勢の z を 0 にした 1 の数値（補正の最大 1.69 m など）は、z 1.2 m では違う値になる。走行中と比べるときは環境と同じ初期姿勢にする。
+
+![高さ（走行中・オフラインのループ閉じ込みなし・あり）と、走行中 − オフラインの位置と yaw の差（実機 red）](dev_log_images/2_red_compare_online.png)

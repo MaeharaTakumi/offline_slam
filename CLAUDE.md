@@ -58,9 +58,16 @@ python3 tools/plot_result.py docker/data/output/<出力名>   # 確かめの図�
 
 ## 走行中の lidarslam との比較
 
-localization のコンテナ `test` で `localization_tools/eval/replay_outputs.py` を `LAUNCH_ARGS='matcher:=lidarslam use_ekf:=false'` で流し、`/slam_pose` と比べる
-（localization の CLAUDE.md の「再生」）。実機の点群（約 320 kB）は、ホストの `net.core.rmem_max`・`rmem_default` が 8 MB 未満だと再生で約半分落ちるので、
-流す前にユーザーに上げてもらう（`sysctl -w` なので再起動で戻る）。
+手順は `dev_log.md` の 2。localization のコンテナ `test` で `localization_tools/eval/replay_outputs.py` を `LAUNCH_ARGS='matcher:=lidarslam use_ekf:=false'` で流し、
+`tools/compare_online.py <オフラインの出力> <再生の出力 bag>` で `/slam_pose` と比べる（localization の CLAUDE.md の「再生」）。
+
+- 再生する録画はコンテナから見える `../localization/docker/data/bags/{gazebo,real}/` に置く。`bags/real` は root の持ち物なので、フォルダをコンテナの中で
+  作って uid 1000 に chown し、ホストからハードリンクする（同じディスク。`rosbag2_2026_12_01-14_50_53` は置いてある）。
+- 実機の点群（約 320 kB）は、ホストの `net.core.rmem_max`・`rmem_default` が 8 MB 未満だと再生で約半分落ちる。流す前に `cat /proc/sys/net/core/rmem_max` で確かめ、
+  足りなければユーザーに上げてもらう（`sysctl -w` なので再起動で戻る）。
+- graph_based_slam は作業ディレクトリに `map.pcd`・`pose_graph.g2o` を書くので、再生は `/tmp` で実行する。
+- オフラインの初期姿勢は走行中の環境（`param/<env>/lidarslam.yaml`）と同じにする。NDT と間引きの格子は絶対座標に固定なので、初期姿勢を平行移動しただけでも
+  結果が変わる（この録画では上下の揺らぎが大きい。`dev_log.md` の 2）。
 
 ## グラフの作り方（ユーザー指示。localization と同じ）
 
