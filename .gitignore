@@ -1,0 +1,10 @@
+# 出力（bag・地図・ログ）は git に入れない
+/docker/data/
+# 録画・地図
+rosbag2_*/
+*.db3
+*.mcap
+*.pcd
+# 図の置き場所（開発ログに埋め込む図は dev_log_images/ に写す）
+/results/
+__pycache__/

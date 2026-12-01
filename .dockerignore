@@ -1,0 +1,4 @@
+# ビルドの文脈はリポジトリの直下。イメージに入れるのは src/offline_slam と docker/entrypoint.sh だけ
+*
+!src/offline_slam/**
+!docker/entrypoint.sh

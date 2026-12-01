@@ -1,0 +1,35 @@
+# ../run.sh から docker compose run --rm で 1 回動かして終わる。直接使うときは INPUT_BAG・CONFIG_FILE・HOST_UID・HOST_GID を渡す。
+# ビルド：docker compose -f docker/docker-compose.yml build（リポジトリの直下で）
+name: offline_slam
+services:
+  offline_slam:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: offline_slam:latest
+    network_mode: none
+    # ホストのユーザーで動かす（出力をホストのユーザーの持ち物にする）
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      - HOME=/tmp
+    volumes:
+      # 入力の bag（フォルダ）。読み取り専用
+      - type: bind
+        source: ${INPUT_BAG:-/nonexistent}
+        target: /input
+        read_only: true
+        bind:
+          create_host_path: false
+      # 設定の yaml。読み取り専用（直してもイメージを作り直さなくてよい）
+      - type: bind
+        source: ${CONFIG_FILE:-../config/offline_slam.yaml}
+        target: /config/offline_slam.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      # 出力（docker/data/output/<出力名>/。git の外）
+      - type: bind
+        source: ./data/output
+        target: /output
+        bind:
+          create_host_path: false

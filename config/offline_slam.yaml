@@ -1,0 +1,38 @@
+# offline_slam の設定（1 つ。車ごとに分けない）。値は localization_bringup の param/<env>/lidarslam.yaml と、
+# graph_based_slam のコードに直接書かれている値（ndt_max_iterations 100・optimize_iterations 10）に合わせてある。
+# 出力のフォルダに、この yaml の写しを置く（同じ結果を出し直せるように）。
+topics:
+  input:
+    point_cloud: /velodyne_points      # 読む点群のトピック（sensor_msgs/PointCloud2）
+  output:
+    point_cloud: /velodyne_points      # 点群（録画のまま写す）
+    pose_raw: /current_pose            # 姿勢（ループ閉じ込みなし）
+    pose_loop: /current_pose_loop      # 姿勢（ループ閉じ込みあり）
+map_frame_id: map                      # 姿勢の header.frame_id
+# LiDAR の初期姿勢（map 座標）。最初の点群をこの姿勢で map に置く
+initial_pose: {x: 0.0, y: 0.0, z: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0}
+# 使う範囲。最初の点群の stamp からの秒。duration が 0 なら最後まで（長い録画を一部だけ試すとき）
+time_range: {start: 0.0, duration: 0.0}
+scan_matcher:
+  ndt_resolution: 2.0
+  ndt_num_threads: 1                   # 1 なら毎回同じ結果（2 以上は ndt_omp の足し算の順番が変わり、わずかに変わる）
+  ndt_transformation_epsilon: 0.01
+  ndt_max_iterations: 35
+  vg_size_for_input: 0.5               # 位置合わせに使う点群の間引き [m]
+  vg_size_for_map: 0.1                 # 部分地図の間引き [m]
+  scan_min_range: 1.0                  # LiDAR からの水平距離 [m]
+  scan_max_range: 200.0
+  trans_for_mapupdate: 1.5             # この距離 [m] 進むごとに部分地図を足す
+  num_targeted_cloud: 20               # 位置合わせの相手にする直近の部分地図の数
+loop_closure:
+  ndt_resolution: 1.0
+  ndt_num_threads: 1
+  ndt_transformation_epsilon: 0.01
+  ndt_max_iterations: 100
+  voxel_leaf_size: 0.1
+  threshold_loop_closure_score: 0.7
+  distance_loop_closure: 100.0         # この距離 [m] 以上前に通った部分地図を候補にする
+  range_of_searching_loop_closure: 20.0
+  search_submap_num: 2
+  num_adjacent_pose_cnstraints: 5
+  optimize_iterations: 10
